@@ -1,14 +1,14 @@
 <?php
 if (!defined('ABSPATH')) exit;
 
-function sw16ea_generate_ai_draft($subject, $body) {
-    $api_key = get_option('sw16ea_openai_key');
+function secuemdr_generate_ai_draft($subject, $body) {
+    $api_key = get_option('secuemdr_openai_key');
     if (!$api_key) {
-        sw16ea_log('OpenAI API Key not configured.', 'warning');
+        secuemdr_log('OpenAI API Key not configured.', 'warning');
         return "Error: OpenAI API Key not configured in Settings.";
     }
 
-    $context = get_option('sw16ea_ai_context');
+    $context = get_option('secuemdr_ai_context');
 
     $messages = [
         [
@@ -39,7 +39,7 @@ function sw16ea_generate_ai_draft($subject, $body) {
 
     if (is_wp_error($response)) {
         $error_msg = $response->get_error_message();
-        sw16ea_log("OpenAI API Connection Error: $error_msg", 'error');
+        secuemdr_log("OpenAI API Connection Error: $error_msg", 'error');
         return "Error: " . $error_msg;
     }
 
@@ -52,28 +52,28 @@ function sw16ea_generate_ai_draft($subject, $body) {
         $draft = preg_replace('/<[^>]+>/', '', $draft);
         $draft = preg_replace('/\[[^\]]+\]/', '', $draft);
         
-        sw16ea_log('AI draft generated successfully.', 'success');
+        secuemdr_log('AI draft generated successfully.', 'success');
         return $draft;
     }
 
     $error_msg = $body_res['error']['message'] ?? 'Unknown error';
-    sw16ea_log("OpenAI API returned an error: $error_msg", 'error');
+    secuemdr_log("OpenAI API returned an error: $error_msg", 'error');
     return "Error: Could not generate draft. " . $error_msg;
 }
 
 /**
  * Main helper to generate, save locally, and sync to IMAP Drafts
  */
-function sw16ea_create_and_save_draft($log_id, $to, $subject, $body, $imap_connection = null) {
+function secuemdr_create_and_save_draft($log_id, $to, $subject, $body, $imap_connection = null) {
     // 1. Generate AI Draft
-    $draft_content = sw16ea_generate_ai_draft($subject, $body);
+    $draft_content = secuemdr_generate_ai_draft($subject, $body);
     if (0 === strpos($draft_content, 'Error:')) {
         return false;
     }
 
     // 2. Append Signature
-    $sig_text = get_option('sw16ea_signature_text');
-    $sig_img  = get_option('sw16ea_signature_image');
+    $sig_text = get_option('secuemdr_signature_text');
+    $sig_img  = get_option('secuemdr_signature_image');
     
     if ($sig_text || $sig_img) {
         $draft_content .= "\n\n--\n";
@@ -86,22 +86,22 @@ function sw16ea_create_and_save_draft($log_id, $to, $subject, $body, $imap_conne
     }
 
     // 3. Save Locally
-    if (function_exists('sw16ea_save_draft')) {
-        sw16ea_save_draft($log_id, $to, $subject, $draft_content);
+    if (function_exists('secuemdr_save_draft')) {
+        secuemdr_save_draft($log_id, $to, $subject, $draft_content);
     }
 
     // 4. Sync to IMAP Drafts if enabled
-    if (get_option('sw16ea_enable_draft_save')) {
+    if (get_option('secuemdr_enable_draft_save')) {
         $host = '{imap.gmail.com:993/imap/ssl}[Gmail]/Drafts';
-        $user = get_option('sw16ea_email_user');
-        $pass = get_option('sw16ea_email_pass');
+        $user = get_option('secuemdr_email_user');
+        $pass = get_option('secuemdr_email_pass');
         
         if ($user && $pass) {
             $inbox = $imap_connection;
             $closed_on_finish = false;
 
             if (!$inbox) {
-                $inbox = sw16ea_imap_connect($host);
+                $inbox = secuemdr_imap_connect($host);
                 $closed_on_finish = true;
             }
 
@@ -124,4 +124,3 @@ function sw16ea_create_and_save_draft($log_id, $to, $subject, $body, $imap_conne
 
     return $draft_content;
 }
-

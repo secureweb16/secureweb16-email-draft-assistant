@@ -4,20 +4,20 @@ if (!defined('ABSPATH')) exit;
 /**
  * Centralized IMAP connection helper with validation
  */
-function sw16ea_imap_connect($custom_host = null) {
+function secuemdr_imap_connect($custom_host = null) {
     if (!function_exists('imap_open')) return false;
 
-    $username = get_option('sw16ea_email_user');
-    $password = get_option('sw16ea_email_pass');
+    $username = get_option('secuemdr_email_user');
+    $password = get_option('secuemdr_email_pass');
     $hostname = $custom_host ?: '{imap.gmail.com:993/imap/ssl}INBOX';
 
     if (!$username || !$password) {
-        sw16ea_log('IMAP credentials missing. Please set your Gmail App Password in Settings.', 'warning');
+        secuemdr_log('IMAP credentials missing. Please set your Gmail App Password in Settings.', 'warning');
         return false;
     }
 
     if (strlen($password) < 8) {
-        sw16ea_log('Invalid IMAP password. App Passwords should be 16 characters.', 'warning');
+        secuemdr_log('Invalid IMAP password. App Passwords should be 16 characters.', 'warning');
         return false;
     }
 
@@ -26,7 +26,7 @@ function sw16ea_imap_connect($custom_host = null) {
     if (!$inbox) {
         $error = imap_last_error();
         // If we hit "Too many login failures", let's log it clearly and avoid spamming
-        sw16ea_log("Failed IMAP connection ($username): $error", 'error');
+        secuemdr_log("Failed IMAP connection ($username): $error", 'error');
         return false;
     }
 
@@ -36,42 +36,42 @@ function sw16ea_imap_connect($custom_host = null) {
 /**
  * Read unseen emails from the server and save them to the DB.
  */
-function sw16ea_read_emails() {
-    $inbox = sw16ea_imap_connect();
+function secuemdr_read_emails() {
+    $inbox = secuemdr_imap_connect();
     if (!$inbox) return;
 
-    sw16ea_log('IMAP connection opened successfully.', 'success');
+    secuemdr_log('IMAP connection opened successfully.', 'success');
     $emails = imap_search($inbox, 'UNSEEN');
 
     if (!$emails) {
-        sw16ea_log('No unseen emails found.', 'info');
+        secuemdr_log('No unseen emails found.', 'info');
         imap_close($inbox);
         return;
     }
 
-    sw16ea_log(sprintf('Found %d unseen emails.', count($emails)), 'info');
+    secuemdr_log(sprintf('Found %d unseen emails.', count($emails)), 'info');
 
     foreach ($emails as $email_number) {
         $overview = imap_fetch_overview($inbox, $email_number, 0);
         $subject = $overview[0]->subject ?? '';
         $from    = $overview[0]->from ?? '';
-        $body    = sw16ea_get_combined_body($inbox, $email_number);
+        $body    = secuemdr_get_combined_body($inbox, $email_number);
 
         // Filtering logic
-        if (sw16ea_is_filtered_email($from, $subject, $body)) {
+        if (secuemdr_is_filtered_email($from, $subject, $body)) {
             imap_setflag_full($inbox, $email_number, "\\Seen");
             continue;
         }
 
         // Save the submission
-        $id = sw16ea_save_submission($subject, $from, $body);
-        sw16ea_log("Saved new submission #$id from $from", 'info');
+        $id = secuemdr_save_submission($subject, $from, $body);
+        secuemdr_log("Saved new submission #$id from $from", 'info');
 
         // Auto-generate AI Draft if enabled
-        if (get_option('sw16ea_auto_generate_on_fetch')) {
-            $to = sw16ea_extract_email($from);
-            sw16ea_log("Auto-generating AI draft for #$id", 'info');
-            sw16ea_create_and_save_draft($id, $to, $subject, $body, $inbox);
+        if (get_option('secuemdr_auto_generate_on_fetch')) {
+            $to = secuemdr_extract_email($from);
+            secuemdr_log("Auto-generating AI draft for #$id", 'info');
+            secuemdr_create_and_save_draft($id, $to, $subject, $body, $inbox);
         }
 
         imap_setflag_full($inbox, $email_number, "\\Seen");
@@ -83,7 +83,7 @@ function sw16ea_read_emails() {
 /**
  * Check if an email should be filtered (Spam, Marketing, No-Reply)
  */
-function sw16ea_is_filtered_email($from, $subject, $body) {
+function secuemdr_is_filtered_email($from, $subject, $body) {
     $from = strtolower($from);
     $subject = strtolower($subject);
     $body = strtolower($body);
@@ -95,7 +95,7 @@ function sw16ea_is_filtered_email($from, $subject, $body) {
     }
 
     // 2. User-defined excluded senders
-    $user_excluded = get_option('sw16ea_excluded_senders');
+    $user_excluded = get_option('secuemdr_excluded_senders');
     if ($user_excluded) {
         $excluded_array = array_map('trim', explode(',', strtolower($user_excluded)));
         foreach ($excluded_array as $ex) {
@@ -104,7 +104,7 @@ function sw16ea_is_filtered_email($from, $subject, $body) {
     }
 
     // 3. User-defined spam keywords (Subject/Body)
-    $spam_keywords = get_option('sw16ea_spam_keywords');
+    $spam_keywords = get_option('secuemdr_spam_keywords');
     if ($spam_keywords) {
         $keywords_array = array_map('trim', explode(',', strtolower($spam_keywords)));
         foreach ($keywords_array as $word) {
@@ -117,34 +117,31 @@ function sw16ea_is_filtered_email($from, $subject, $body) {
 /**
  * Get the most readable body from a multipart IMAP message
  */
-function sw16ea_get_combined_body($inbox, $email_num) {
+function secuemdr_get_combined_body($inbox, $email_num) {
     $structure = imap_fetchstructure($inbox, $email_num);
     
     if (!isset($structure->parts)) {
         // Not multipart
-        return sw16ea_get_decoded_part($inbox, $email_num, 1, $structure);
+        return secuemdr_get_decoded_part($inbox, $email_num, 1, $structure);
     } else {
         // Multipart - find the best part (Plain Text preferred for now, or HTML stripped)
-        return sw16ea_parse_multipart($inbox, $email_num, $structure->parts);
+        return secuemdr_parse_multipart($inbox, $email_num, $structure->parts);
     }
 }
 
 /**
  * Recursively parse multipart structures
  */
-function sw16ea_parse_multipart($inbox, $email_num, $parts, $prefix = "") {
+function secuemdr_parse_multipart($inbox, $email_num, $parts, $prefix = "") {
     $data = "";
     foreach ($parts as $index => $part) {
         $part_num = $prefix . ($index + 1);
         
         if ($part->type == 1) { // TYPEMULTIPART
-            $data .= sw16ea_parse_multipart($inbox, $email_num, $part->parts, $part_num . ".");
+            $data .= secuemdr_parse_multipart($inbox, $email_num, $part->parts, $part_num . ".");
         } elseif ($part->type == 0) { // TYPETEXT
             // We prefer Plain Text (subtype 0) or HTML (subtype 1)
-            $content = sw16ea_get_decoded_part($inbox, $email_num, $part_num, $part);
-            if ($part->ifparameters) {
-                // Check if it's an attachment disguised as text? Usually type 0 is fine.
-            }
+            $content = secuemdr_get_decoded_part($inbox, $email_num, $part_num, $part);
             $data .= $content;
         }
         
@@ -158,7 +155,7 @@ function sw16ea_parse_multipart($inbox, $email_num, $parts, $prefix = "") {
 /**
  * Decode content based on encoding type
  */
-function sw16ea_get_decoded_part($inbox, $email_num, $part_num, $part) {
+function secuemdr_get_decoded_part($inbox, $email_num, $part_num, $part) {
     $data = imap_fetchbody($inbox, $email_num, $part_num);
     
     // Decode
@@ -177,7 +174,6 @@ function sw16ea_get_decoded_part($inbox, $email_num, $part_num, $part) {
         }
     }
 
-    // If it's HTML, strip tags for the DB (or keep if desired, but plugin currently strips in sw16ea_save_submission)
+    // If it's HTML, strip tags for the DB (or keep if desired, but plugin currently strips in secuemdr_save_submission)
     return $data;
 }
-

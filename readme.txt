@@ -4,7 +4,7 @@ Donate link:
 Tags: imap, email-reader, ai, gpt, automated-reply
 Requires at least: 5.0
 Tested up to: 6.9
-Stable tag: 1.1.4
+Stable tag: 1.1.5
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -26,7 +26,7 @@ The plugin features a built-in AI assistant powered by OpenAI, which can automat
 
 == Installation ==
 
-1. Upload the `secureweb16-email-draft-assistant` folder to the `/wp-content/plugins/` directory.
+1. Upload the `secureweb16-ai-email-assistant` folder to the `/wp-content/plugins/` directory.
 2. Activate the plugin through the 'Plugins' menu in WordPress.
 3. Go to 'Form Emails' -> 'Settings' to configure your IMAP credentials and OpenAI API key.
 4. Ensure your Gmail account has "App Passwords" enabled if you are using 2FA.
@@ -96,6 +96,12 @@ https://github.com/secureweb16/secureweb16-email-draft-assistant
 Developers can review, modify, and rebuild assets from the source repository.
 
 == Changelog ==
+= 1.1.5 =
+* Fixed text domain to match plugin slug (secureweb16-ai-email-assistant)
+* Updated all function, option, and hook prefixes to secuemdr_ for uniqueness
+* Updated admin menu slug from generic term to secuemdr-emails
+* Updated database table names to use unique secuemdr_ prefix
+
 = 1.1.4 =
 * Fixed WordPress.org review issues
 * Added external services documentation (OpenAI, Firebase)

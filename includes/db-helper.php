@@ -1,14 +1,14 @@
 <?php
 if (!defined('ABSPATH')) exit;
 
-function sw16ea_create_table() {
+function secuemdr_create_table() {
     global $wpdb;
 
     $charset = $wpdb->get_charset_collate();
     require_once ABSPATH . 'wp-admin/includes/upgrade.php';
 
     // Logs table
-    $table_logs = $wpdb->prefix . 'form_email_logs';
+    $table_logs = $wpdb->prefix . 'secuemdr_email_logs';
     $sql_logs = "CREATE TABLE $table_logs (
         id BIGINT(20) UNSIGNED NOT NULL AUTO_INCREMENT,
         email_from VARCHAR(255),
@@ -22,7 +22,7 @@ function sw16ea_create_table() {
     dbDelta($sql_logs);
 
     // Drafts table
-    $table_drafts = $wpdb->prefix . 'form_email_drafts';
+    $table_drafts = $wpdb->prefix . 'secuemdr_email_drafts';
     $sql_drafts = "CREATE TABLE $table_drafts (
         id BIGINT(20) UNSIGNED NOT NULL AUTO_INCREMENT,
         log_id BIGINT(20) UNSIGNED,
@@ -35,7 +35,7 @@ function sw16ea_create_table() {
     dbDelta($sql_drafts);
 
     // Debug Logs table
-    $table_debug = $wpdb->prefix . 'form_email_debug_logs';
+    $table_debug = $wpdb->prefix . 'secuemdr_debug_logs';
     $sql_debug = "CREATE TABLE $table_debug (
         id BIGINT(20) UNSIGNED NOT NULL AUTO_INCREMENT,
         log_type VARCHAR(20) DEFAULT 'info',
@@ -46,11 +46,11 @@ function sw16ea_create_table() {
     dbDelta($sql_debug);
 }
 
-function sw16ea_save_submission($subject, $from, $body) {
+function secuemdr_save_submission($subject, $from, $body) {
     global $wpdb;
 
     $wpdb->insert(
-        $wpdb->prefix . 'form_email_logs',
+        $wpdb->prefix . 'secuemdr_email_logs',
         [
             'email_from' => $from,
             'subject'    => $subject,
@@ -62,89 +62,89 @@ function sw16ea_save_submission($subject, $from, $body) {
     return $wpdb->insert_id;
 }
 
-function sw16ea_get_submissions() {
+function secuemdr_get_submissions() {
     global $wpdb;
-    $cache_key = 'sw16ea_all_submissions';
-    $results = wp_cache_get($cache_key, 'secureweb16-email-draft-assistant');
+    $cache_key = 'secuemdr_all_submissions';
+    $results = wp_cache_get($cache_key, 'secureweb16-ai-email-assistant');
 
     if (false === $results) {
-        $results = $wpdb->get_results("SELECT * FROM {$wpdb->prefix}form_email_logs ORDER BY created_at DESC");
-        wp_cache_set($cache_key, $results, 'secureweb16-email-draft-assistant', 300);
+        $results = $wpdb->get_results("SELECT * FROM {$wpdb->prefix}secuemdr_email_logs ORDER BY created_at DESC");
+        wp_cache_set($cache_key, $results, 'secureweb16-ai-email-assistant', 300);
     }
 
     return $results;
 }
 
-function sw16ea_get_draft($log_id, $source = 'imap') {
+function secuemdr_get_draft($log_id, $source = 'imap') {
     global $wpdb;
-    $cache_key = 'sw16ea_draft_' . $log_id;
-    $row = wp_cache_get($cache_key, 'secureweb16-email-draft-assistant');
+    $cache_key = 'secuemdr_draft_' . $log_id;
+    $row = wp_cache_get($cache_key, 'secureweb16-ai-email-assistant');
 
     if (false === $row) {
-        $row = $wpdb->get_row($wpdb->prepare("SELECT * FROM {$wpdb->prefix}form_email_drafts WHERE log_id = %d", absint($log_id)));
-        wp_cache_set($cache_key, $row, 'secureweb16-email-draft-assistant', 300);
+        $row = $wpdb->get_row($wpdb->prepare("SELECT * FROM {$wpdb->prefix}secuemdr_email_drafts WHERE log_id = %d", absint($log_id)));
+        wp_cache_set($cache_key, $row, 'secureweb16-ai-email-assistant', 300);
     }
 
     return $row;
 }
 
-function sw16ea_get_submission_by_id($id) {
+function secuemdr_get_submission_by_id($id) {
     global $wpdb;
-    $cache_key = 'sw16ea_submission_' . $id;
-    $row = wp_cache_get($cache_key, 'secureweb16-email-draft-assistant');
+    $cache_key = 'secuemdr_submission_' . $id;
+    $row = wp_cache_get($cache_key, 'secureweb16-ai-email-assistant');
 
     if (false === $row) {
-        $row = $wpdb->get_row($wpdb->prepare("SELECT * FROM {$wpdb->prefix}form_email_logs WHERE id = %d", absint($id)));
+        $row = $wpdb->get_row($wpdb->prepare("SELECT * FROM {$wpdb->prefix}secuemdr_email_logs WHERE id = %d", absint($id)));
         if ($row) {
             $row->source = 'imap';
         }
-        wp_cache_set($cache_key, $row, 'secureweb16-email-draft-assistant', 300);
+        wp_cache_set($cache_key, $row, 'secureweb16-ai-email-assistant', 300);
     }
     return $row;
 }
 
-function sw16ea_get_all_entries() {
+function secuemdr_get_all_entries() {
     global $wpdb;
-    $cache_key = 'sw16ea_all_entries';
-    $entries = wp_cache_get($cache_key, 'secureweb16-email-draft-assistant');
+    $cache_key = 'secuemdr_all_entries';
+    $entries = wp_cache_get($cache_key, 'secureweb16-ai-email-assistant');
 
     if (false === $entries) {
-        $entries = $wpdb->get_results("SELECT id, email_from, subject, is_read, is_replied, created_at, 'imap' as source FROM {$wpdb->prefix}form_email_logs ORDER BY created_at DESC");
-        wp_cache_set($cache_key, $entries, 'secureweb16-email-draft-assistant', 300);
+        $entries = $wpdb->get_results("SELECT id, email_from, subject, is_read, is_replied, created_at, 'imap' as source FROM {$wpdb->prefix}secuemdr_email_logs ORDER BY created_at DESC");
+        wp_cache_set($cache_key, $entries, 'secureweb16-ai-email-assistant', 300);
     }
     return $entries;
 }
 
 
-function sw16ea_delete_submission($id) {
+function secuemdr_delete_submission($id) {
     global $wpdb;
     $id = absint($id);
-    $wpdb->delete($wpdb->prefix . 'form_email_logs', ['id' => $id]);
-    $wpdb->delete($wpdb->prefix . 'form_email_drafts', ['log_id' => $id]);
+    $wpdb->delete($wpdb->prefix . 'secuemdr_email_logs', ['id' => $id]);
+    $wpdb->delete($wpdb->prefix . 'secuemdr_email_drafts', ['log_id' => $id]);
     
     // Clear cache
-    wp_cache_delete('sw16ea_submission_' . $id, 'secureweb16-email-draft-assistant');
-    wp_cache_delete('sw16ea_draft_' . $id, 'secureweb16-email-draft-assistant');
-    wp_cache_delete('sw16ea_all_entries', 'secureweb16-email-draft-assistant');
-    wp_cache_delete('sw16ea_all_submissions', 'secureweb16-email-draft-assistant');
+    wp_cache_delete('secuemdr_submission_' . $id, 'secureweb16-ai-email-assistant');
+    wp_cache_delete('secuemdr_draft_' . $id, 'secureweb16-ai-email-assistant');
+    wp_cache_delete('secuemdr_all_entries', 'secureweb16-ai-email-assistant');
+    wp_cache_delete('secuemdr_all_submissions', 'secureweb16-ai-email-assistant');
 }
 
-function sw16ea_update_status($id, $column, $value) {
+function secuemdr_update_status($id, $column, $value) {
     global $wpdb;
     if ($column === 'is_read' || $column === 'is_replied') {
-        $wpdb->update($wpdb->prefix . 'form_email_logs', [$column => $value], ['id' => absint($id)]);
-        wp_cache_delete('sw16ea_submission_' . absint($id), 'secureweb16-email-draft-assistant');
-        wp_cache_delete('sw16ea_all_entries', 'secureweb16-email-draft-assistant');
-        wp_cache_delete('sw16ea_all_submissions', 'secureweb16-email-draft-assistant');
+        $wpdb->update($wpdb->prefix . 'secuemdr_email_logs', [$column => $value], ['id' => absint($id)]);
+        wp_cache_delete('secuemdr_submission_' . absint($id), 'secureweb16-ai-email-assistant');
+        wp_cache_delete('secuemdr_all_entries', 'secureweb16-ai-email-assistant');
+        wp_cache_delete('secuemdr_all_submissions', 'secureweb16-ai-email-assistant');
     }
 }
 
 
-function sw16ea_save_draft($log_id, $from, $subject, $draft) {
+function secuemdr_save_draft($log_id, $from, $subject, $draft) {
     global $wpdb;
 
-    $table = $wpdb->prefix . 'form_email_drafts';
-    $existing = sw16ea_get_draft($log_id);
+    $table = $wpdb->prefix . 'secuemdr_email_drafts';
+    $existing = secuemdr_get_draft($log_id);
 
     if ($existing) {
         $wpdb->update($table, ['draft' => $draft], ['log_id' => absint($log_id)]);
@@ -157,17 +157,17 @@ function sw16ea_save_draft($log_id, $from, $subject, $draft) {
             'created_at' => current_time('mysql')
         ]);
     }
-    wp_cache_delete('sw16ea_draft_' . absint($log_id), 'secureweb16-email-draft-assistant');
-    wp_cache_delete('sw16ea_all_entries', 'secureweb16-email-draft-assistant');
+    wp_cache_delete('secuemdr_draft_' . absint($log_id), 'secureweb16-ai-email-assistant');
+    wp_cache_delete('secuemdr_all_entries', 'secureweb16-ai-email-assistant');
 }
 
 /**
  * Save a debug log entry
  */
-function sw16ea_save_debug_log($message, $type = 'info') {
+function secuemdr_save_debug_log($message, $type = 'info') {
     global $wpdb;
     $wpdb->insert(
-        $wpdb->prefix . 'form_email_debug_logs',
+        $wpdb->prefix . 'secuemdr_debug_logs',
         [
             'log_type' => $type,
             'message'  => $message,
@@ -179,10 +179,10 @@ function sw16ea_save_debug_log($message, $type = 'info') {
 /**
  * Get recent debug logs
  */
-function sw16ea_get_debug_logs($limit = 50) {
+function secuemdr_get_debug_logs($limit = 50) {
     global $wpdb;
     return $wpdb->get_results($wpdb->prepare(
-        "SELECT * FROM {$wpdb->prefix}form_email_debug_logs ORDER BY created_at DESC LIMIT %d",
+        "SELECT * FROM {$wpdb->prefix}secuemdr_debug_logs ORDER BY created_at DESC LIMIT %d",
         $limit
     ));
 }
@@ -190,8 +190,7 @@ function sw16ea_get_debug_logs($limit = 50) {
 /**
  * Clear all debug logs
  */
-function sw16ea_clear_debug_logs() {
+function secuemdr_clear_debug_logs() {
     global $wpdb;
-    $wpdb->query("TRUNCATE TABLE {$wpdb->prefix}form_email_debug_logs");
+    $wpdb->query("TRUNCATE TABLE {$wpdb->prefix}secuemdr_debug_logs");
 }
-
